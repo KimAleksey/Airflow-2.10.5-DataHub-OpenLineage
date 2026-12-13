@@ -72,3 +72,25 @@ docker compose logs datahub-gms | grep -E "ERROR|WARN" | tail -30
 docker compose down      # данные сохраняются
 docker compose down -v   # удалить и данные
 ```
+
+## Какие операторы поддерживают OpenLineage
+
+Зависит от версии провайдера, а полезность lineage сильно различается. Формально события отправляют все операторы (кроме отключённых и пропущенных, вроде `EmptyOperator`), но входные и выходные датасеты заполняют не все.
+
+| Что | Что получите в lineage |
+|---|---|
+| `SQLExecuteQueryOperator` с Postgres, MySQL, Redshift, Snowflake, Trino и другими поддерживаемыми БД | Таблицы, часто и колонки, из разбора SQL |
+| Операторы BigQuery, GCS, S3, SFTP и ряд других из провайдеров | Зависит от конкретного оператора |
+| `PythonOperator`, `BashOperator` | В основном метаданные и исходный код; это «чёрный ящик», датасеты надо задавать через `inlets`/`outlets` или получать из поддерживаемых хуков |
+| `SparkSubmitOperator` | Связь с родительской джобой; сам lineage даёт OpenLineage listener внутри Spark |
+| Свои операторы | Ничего о датасетах, пока не реализуете `get_openlineage_facets_on_*` |
+
+Для вашего стека отдельно проверьте ClickHouse: насколько я знаю, штатной поддержки разбора lineage для него, как для Postgres, нет. Скорее всего понадобится ручная разметка или свой extractor. dbt тоже обычно подключают отдельно, через `openlineage-dbt` или Cosmos.
+
+Актуальный перечень есть на странице [Supported classes](https://airflow.apache.org/docs/apache-airflow-providers-openlineage/stable/supported_classes.html), но она описывает свежий провайдер, а у вас на Airflow 2.10.5 он старее. Смотрите версию своего:
+
+```bash
+docker compose exec airflow-scheduler airflow providers list | grep openlineage
+```
+
+и открывайте документацию именно для неё, подставив номер вместо `stable` в адресе.
