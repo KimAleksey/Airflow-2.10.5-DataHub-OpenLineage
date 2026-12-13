@@ -29,7 +29,7 @@ docker compose ps
 uv python install 3.12
 uv venv --python 3.12 --managed-python
 source .venv/bin/activate
-uv pip install -r requirements-local.txt \
+uv pip install -r requirements.txt \
   --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.12.txt"
 ```
 
